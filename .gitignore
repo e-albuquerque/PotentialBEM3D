@@ -1,0 +1,19 @@
+# Compiled binaries, objects, and modules
+*.exe
+*.o
+*.mod
+
+# Python virtual environment and cache
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Temporary / auxiliary output files
+*.da
+*_out.*
+fort.*
+
+# OS generated files
+.DS_Store
+Thumbs.db
