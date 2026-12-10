@@ -87,7 +87,7 @@ sujeita às condições de contorno clássicas:
 Aplicando a segunda identidade de Green entre o campo físico $u(\mathbf{x})$ e a solução fundamental de espaço livre $u^{\ast}(\boldsymbol{\xi}, \mathbf{x})$ (solução distribucional de $\nabla^{2} u^{\ast} + \delta(\mathbf{x} - \boldsymbol{\xi}) = 0$) e tomando o limite quando o ponto fonte $\boldsymbol{\xi}$ tende ao contorno $\Gamma$, obtém-se a **Equação Integral de Contorno (EIC)**:
 
 $$
-c(\boldsymbol{\xi}) u(\boldsymbol{\xi}) + \int_{\Gamma} q^{\ast}(\boldsymbol{\xi}, \mathbf{x}) u(\mathbf{x}) \, \mathrm{d}\Gamma(\mathbf{x}) = \int_{\Gamma} u^{\ast}(\boldsymbol{\xi}, \mathbf{x}) q(\mathbf{x}) \, \mathrm{d}\Gamma(\mathbf{x})
+c(\boldsymbol{\xi}) u(\boldsymbol{\xi}) + \int_{\Gamma} q^{\ast}(\boldsymbol{\xi}, \mathbf{x}) u(\mathbf{x}) \mspace{3mu} \mathrm{d}\Gamma(\mathbf{x}) = \int_{\Gamma} u^{\ast}(\boldsymbol{\xi}, \mathbf{x}) q(\mathbf{x}) \mspace{3mu} \mathrm{d}\Gamma(\mathbf{x})
 $$
 
 onde $c(\boldsymbol{\xi})$ é o coeficiente geométrico livre dependente do ângulo sólido interno em $\boldsymbol{\xi}$ ($c = 1/2$ em pontos suaves do contorno e $c = 1$ para pontos internos $\boldsymbol{\xi} \in \Omega$). Em três dimensões, o **potencial fundamental** e o **fluxo normal fundamental** de Laplace são dados por:
@@ -104,13 +104,13 @@ $$
 
 ### 3. Discretização Isoparamétrica Quadrática (`quad9` e `tri6`)
 
-O contorno $\Gamma$ é subdividido em $N_e$ elementos superficiais isoparamétricos quadráticos ($N_{\text{cone}} = 9$ para quadriláteros Lagrangeanos `quad9` ou $N_{\text{cone}} = 6$ para triângulos `tri6`), nos quais a geometria e os campos de contorno são interpolados pelas mesmas funções de forma $N_k(\xi_1, \xi_2)$:
+O contorno $\Gamma$ é subdividido em $N_e$ elementos superficiais isoparamétricos quadráticos ($n_e = 9$ nós para quadriláteros Lagrangeanos `quad9` ou $n_e = 6$ nós para triângulos `tri6`), nos quais a geometria e os campos de contorno são interpolados pelas mesmas funções de forma $N_k(\xi_1, \xi_2)$:
 
 $$
-\mathbf{x}(\xi_1, \xi_2) = \sum_{k=1}^{N_{\text{cone}}} N_k(\xi_1, \xi_2) \mathbf{x}^{(k)}, \qquad u(\xi_1, \xi_2) = \sum_{k=1}^{N_{\text{cone}}} N_k(\xi_1, \xi_2) u^{(k)}, \qquad q(\xi_1, \xi_2) = \sum_{k=1}^{N_{\text{cone}}} N_k(\xi_1, \xi_2) q^{(k)}
+\mathbf{x}(\xi_1, \xi_2) = \sum_{k=1}^{n_e} N_k(\xi_1, \xi_2) \mathbf{x}^{(k)}, \qquad u(\xi_1, \xi_2) = \sum_{k=1}^{n_e} N_k(\xi_1, \xi_2) u^{(k)}, \qquad q(\xi_1, \xi_2) = \sum_{k=1}^{n_e} N_k(\xi_1, \xi_2) q^{(k)}
 $$
 
-Os vetores tangentes covariantes $\mathbf{t_1} = \partial \mathbf{x} / \partial \xi_1$ e $\mathbf{t_2} = \partial \mathbf{x} / \partial \xi_2$ fornecem o elemento diferencial de área $\mathrm{d}\Gamma = J \, \mathrm{d}\xi_1 \, \mathrm{d}\xi_2$ e a normal unitária externa:
+Os vetores tangentes covariantes $\mathbf{t_1} = \partial \mathbf{x} / \partial \xi_1$ e $\mathbf{t_2} = \partial \mathbf{x} / \partial \xi_2$ fornecem o elemento diferencial de área $\mathrm{d}\Gamma = J \mspace{3mu} \mathrm{d}\xi_1 \mspace{3mu} \mathrm{d}\xi_2$ e a normal unitária externa:
 
 $$
 J(\xi_1, \xi_2) = \lVert \mathbf{t_1} \times \mathbf{t_2} \rVert, \qquad \mathbf{n}(\xi_1, \xi_2) = \frac{\mathbf{t_1} \times \mathbf{t_2}}{\lVert \mathbf{t_1} \times \mathbf{t_2} \rVert}
@@ -122,16 +122,18 @@ $$
 - **Elementos singulares** ($\boldsymbol{\xi_i} \in \Gamma_e$): o domínio intrínseco do elemento é particionado em subtriângulos irradiando a partir do nó singular (2 subtriângulos para vértices, 3 para nós de meio de aresta e 4 para o nó central em `quad9`; 1 ou 2 em `tri6`). Cada subtriângulo de área natural $A_{\triangle}$ é mapeado a partir do quadrado $[-1, 1]^{2}$ de coordenadas $(t_1, t_2)$ colapsando o lado $t_1 = -1$ sobre o vértice singular:
 
 $$
-\mathrm{d}\xi_1 \, \mathrm{d}\xi_2 = \frac{1}{4} (t_1 + 1) A_{\triangle} \, \mathrm{d}t_1 \, \mathrm{d}t_2
+\mathrm{d}\xi_1 \mspace{3mu} \mathrm{d}\xi_2 = \frac{1}{4} (t_1 + 1) A_{\triangle} \mspace{3mu} \mathrm{d}t_1 \mspace{3mu} \mathrm{d}t_2
 $$
 
-Como a distância física satisfaz $r = \mathcal{O}(t_1 + 1)$ na vizinhança do vértice singular, o Jacobiano polar $(t_1 + 1)$ **cancela analiticamente a singularidade fraca $1/r$** do núcleo $u^{\ast}$ na matriz $[G]$, além de suavizar completamente as integrais fora da diagonal de $[H]$ (nas quais $N_k(\boldsymbol{\xi_i}) = 0 \Rightarrow N_k = \mathcal{O}(r)$).
+Como a distância física satisfaz $r = \mathcal{O}(t_1 + 1)$ na vizinhança do vértice singular, o Jacobiano polar $(t_1 + 1)$ **cancela analiticamente a singularidade fraca $1/r$** do núcleo $u^{\ast}$ na matriz $[G]$, além de suavizar completamente as integrais fora da diagonal de $[H]$ (nas quais $N_k = 0$ no nó singular, resultando em $N_k = \mathcal{O}(r)$ para os nós fora da diagonal).
 
 - **Termos diagonais $H_{ii}$ pela condição de potencial constante**: aplicando um potencial uniforme $u(\mathbf{x}) = 1$ sobre todo um domínio limitado interno (para o qual $q = \partial u / \partial n = 0$ em todo $\Gamma$), o sistema discretizado $[H]\lbrace 1 \rbrace = \lbrace 0 \rbrace$ determina indiretamente cada coeficiente diagonal sem necessidade de calcular ângulos sólidos em arestas ou cantos:
 
 $$
-H_{ii} = -\sum_{\substack{j=1 \\ j \neq i}}^{N} H_{ij} \quad (\text{domínio interno limitado}), \qquad H_{ii} = 1 - \sum_{\substack{j=1 \\ j \neq i}}^{N} H_{ij} \quad (\text{domínio externo ilimitado})
+H_{ii} = -\sum_{j \neq i} H_{ij}
 $$
+
+Para domínios externos ilimitados, a integral sobre a fronteira no infinito acrescenta uma unidade à diagonal ($H_{ii} = 1 - \sum_{j \neq i} H_{ij}$).
 
 ### 5. Sistema Algébrico Linear e Avaliação em Pontos Internos
 
@@ -141,10 +143,10 @@ $$
 [A]\lbrace x \rbrace = \lbrace b \rbrace
 $$
 
-resolvido via fatoração $P A = L U$ com pivoteamento parcial na sub-rotina **`DGESV` do LAPACK**. Uma vez conhecidos todos os valores de contorno $(u, q)$, o potencial em qualquer ponto interno $\boldsymbol{\xi_p} \in \Omega$ é avaliado explicitamente por quadratura sobre $\Gamma$ com auto-regularização pelo potencial constante ($c_p = -\sum_{e, m} H_{pm}^{(e)}$):
+resolvido via fatoração $P A = L U$ com pivoteamento parcial na sub-rotina **`DGESV` do LAPACK**. Uma vez conhecidos todos os valores de contorno $(u, q)$, o potencial em qualquer ponto interno $\boldsymbol{\xi_p} \in \Omega$ é avaliado explicitamente por quadratura sobre $\Gamma$ com auto-regularização pelo potencial constante ($c_p = -\sum_{e, m} H_{pm, e}$):
 
 $$
-u(\boldsymbol{\xi_p}) = \frac{1}{c_p} \sum_{e=1}^{N_e} \sum_{m=1}^{N_{\text{cone}}(e)} \left[ G_{pm}^{(e)} q_m^{(e)} - H_{pm}^{(e)} u_{j(m, e)} \right]
+u(\boldsymbol{\xi_p}) = \frac{1}{c_p} \sum_{e=1}^{N_e} \sum_{m=1}^{n_e} ( G_{pm, e} \mspace{3mu} q_{m, e} - H_{pm, e} \mspace{3mu} u_{j(m, e)} )
 $$
 
 ---
@@ -212,7 +214,7 @@ Valida-se o código com o problema clássico estacionário de condução/potenci
 A solução analítica exata da Equação de Laplace $\nabla^{2} u = 0$ em $\Omega$ é linear ao longo da coordenada $y$:
 
 $$
-u(x, y, z) = q_0 y = 50 y, \qquad q\big|_{y = 6} = +50, \qquad q\big|_{y = 0} = -50, \qquad q\big|_{\text{laterais}} = 0
+u(x, y, z) = q_0 y = 50 y, \qquad q(y = 6) = +50, \qquad q(y = 0) = -50, \qquad q_{\mathrm{lat}} = 0
 $$
 
 ### Passo a Passo de Execução
@@ -258,7 +260,7 @@ Em uma CPU de 8 threads OpenMP, a montagem paralela das matrizes $[H]$ e $[G]$, 
 
 ![Comparação Espacial e Erro Relativo Pontual: MEC 3D vs. Solução Analítica](result_plot.png)
 
-Todos os erros relativos no contorno, nos pontos internos e nas reações de fluxo situam-se na faixa de $10^{-4}\%$ a $2.7 \times 10^{-3}\%$ (**muito abaixo do limiar de `0.01%`**), confirmando a exatidão da integração singular polar de Lachat–Watson, da avaliação indireta dos termos diagonais $H_{ii}$ pela condição de potencial constante e do solver `DGESV`.
+Todos os erros relativos no contorno, nos pontos internos e nas reações de fluxo situam-se na faixa de `0.0001%` a `0.0027%` ($10^{-4}$ % a $2.7 \times 10^{-3}$ %, **muito abaixo do limiar de `0.01%`**), confirmando a exatidão da integração singular polar de Lachat–Watson, da avaliação indireta dos termos diagonais $H_{ii}$ pela condição de potencial constante e do solver `DGESV`.
 
 ---
 
