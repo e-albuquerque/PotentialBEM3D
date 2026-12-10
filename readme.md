@@ -29,7 +29,7 @@ O projeto foi concebido como material de ensino para cursos de graduação e pó
      - `bem_kernels`: solução fundamental estacionária 3D de Laplace ($u^{\ast}$ e $q^{\ast}$), integração regular de Gauss ($6 \times 6$ para `quad9` e $4 \times 4$ para `tri6`) e integração singular por subdivisão em subtriângulos com transformação polar / quadrilátero colapsado de **Lachat–Watson**.
      - `bem_assembly`: separação explícita entre a montagem paralela das matrizes de influência $[H]$ e $[G]$ (com cálculo indireto de $H_{ii}$ pela **condição de potencial constante**) e a aplicação das condições de contorno ($[H]\lbrace u \rbrace = [G]\lbrace q \rbrace \Rightarrow [A]\lbrace x \rbrace = \lbrace b \rbrace$).
      - `bem_solver`: bloco `interface` explícito para a rotina **`DGESV` do LAPACK** ($P A = L U$ com pivoteamento parcial e BLAS Nível 3) e verificação de diagnóstico `info`.
-     - `bem_io_and_postproc`: abertura segura de arquivos via `newunit`, avaliação auto-regularizada do potencial em pontos internos e exportação detalhada (`.out` e `pot_flux.dat`).
+     - `bem_io_and_postproc`: abertura segura de arquivos via `newunit`, avaliação paralela do potencial em pontos internos ($c = 1$) e exportação detalhada (`.out` e `pot_flux.dat`).
 3. **Paralelismo Multithread com OpenMP**:
    - Pré-cálculo paralelo da geometria nos pontos de quadratura de Gauss sobre os elementos de contorno.
    - Montagem paralela de $[H]$ e $[G]$ sobre os nós de colocação (`!$omp do schedule(dynamic)`) usando vetor acumulador privado por thread (`h_row`), evitando *race conditions*, bloqueios e *false sharing*.
@@ -143,10 +143,10 @@ $$
 [A]\lbrace x \rbrace = \lbrace b \rbrace
 $$
 
-resolvido via fatoração $P A = L U$ com pivoteamento parcial na sub-rotina **`DGESV` do LAPACK**. Uma vez conhecidos todos os valores de contorno $(u, q)$, o potencial em qualquer ponto interno $\boldsymbol{\xi_p} \in \Omega$ é avaliado explicitamente por quadratura sobre $\Gamma$ com auto-regularização pelo potencial constante ($c_p = -\sum_{e, m} H_{pm, e}$):
+resolvido via fatoração $P A = L U$ com pivoteamento parcial na sub-rotina **`DGESV` do LAPACK**. Uma vez conhecidos todos os valores de contorno $(u, q)$, como $c(\boldsymbol{\xi_p}) = 1$ no interior do domínio, o potencial em qualquer ponto interno $\boldsymbol{\xi_p} \in \Omega$ é avaliado explicitamente por quadratura direta sobre $\Gamma$:
 
 $$
-u(\boldsymbol{\xi_p}) = \frac{1}{c_p} \sum_{e=1}^{N_e} \sum_{m=1}^{n_e} ( G_{pm, e} \mspace{3mu} q_{m, e} - H_{pm, e} \mspace{3mu} u_{j(m, e)} )
+u(\boldsymbol{\xi_p}) = \sum_{e=1}^{N_e} \sum_{m=1}^{n_e} ( G_{pm, e} \mspace{3mu} q_{m, e} - H_{pm, e} \mspace{3mu} u_{j(m, e)} )
 $$
 
 ---
@@ -252,11 +252,12 @@ Em uma CPU de 8 threads OpenMP, a montagem paralela das matrizes $[H]$ e $[G]$, 
 
 | Grandeza Avaliada | Valor MEC 3D | Solução Analítica Exata | Erro Relativo Máximo (%) |
 | :--- | :---: | :---: | :---: |
-| Potencial em $y = 1.0\text{ m}$ (contorno / interno) | `50.00010` / `50.00104` | `50.00000` | `0.00090 %` / `0.00209 %` |
+| Potencial em $y = 1.0\text{ m}$ (contorno / interno) | `50.00010` / `50.00002` | `50.00000` | `0.00090 %` / `0.00003 %` |
 | Potencial em $y = 3.0\text{ m}$ (centro do cubo) | `149.99981` | `150.00000` | `0.00012 %` |
+| Potencial em $y = 5.0\text{ m}$ (contorno / interno) | `249.99956` / `249.99340` | `250.00000` | `0.00031 %` / `0.00264 %` |
 | Potencial em $y = 6.0\text{ m}$ (face com fluxo $q_0 = 50$) | `299.99973` | `300.00000` | `0.00029 %` |
 | Fluxo normal de reação em $y = 0\text{ m}$ (`sup5`, 49 nós) | `-49.99974` (médio) | `-50.00000` | `0.00272 %` |
-| Norma global $L_2$ do potencial ($218 + 9$ pontos) | — | — | `0.00016 %` |
+| Norma global $L_2$ do potencial ($218 + 9$ pontos) | — | — | `0.00028 %` |
 
 ![Comparação Espacial e Erro Relativo Pontual: MEC 3D vs. Solução Analítica](result_plot.png)
 

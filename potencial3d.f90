@@ -1076,7 +1076,7 @@ contains
         real(dp),                intent(out) :: internal_potential(:)
 
         integer  :: ie, k, j, m, p, ncone, elem_j
-        real(dp) :: hw(MAX_ELEM_NODES), gw(MAX_ELEM_NODES), u_sum, c_p
+        real(dp) :: hw(MAX_ELEM_NODES), gw(MAX_ELEM_NODES), u_sum
 
         potential          = sol_vec
         flux               = 0.0_dp
@@ -1112,20 +1112,16 @@ contains
             end do elem_loop
         end do
 
-        ! 3. Avalia o potencial nos pontos internos (paralelizado com OpenMP).
-        !    Aplica auto-regularizacao pela condicao de potencial constante
-        !    (c_p = -sum H_int para dominios internos, somando +1 para externos),
-        !    garantindo reproducao exata de campos constantes e reduzindo erros
-        !    de quase-singularidade perto do contorno.
+        ! 3. Avalia o potencial nos pontos internos (c(xi_p) = 1 no interior de Omega),
+        !    paralelizado com OpenMP.
         if (model%n_internal <= 0) return
 
         !$omp parallel do default(none) &
         !$omp shared(model, elem_gauss, potential, flux, internal_potential) &
-        !$omp private(p, ie, ncone, m, j, hw, gw, u_sum, c_p) &
+        !$omp private(p, ie, ncone, m, j, hw, gw, u_sum) &
         !$omp schedule(static)
         do p = 1, model%n_internal
             u_sum = 0.0_dp
-            c_p   = 0.0_dp
             do ie = 1, model%n_elem
                 ncone = model%elem_num_nodes(ie)
                 call integrate_regular_element(model%internal_coords(:, p), ncone, &
@@ -1133,11 +1129,9 @@ contains
                 do m = 1, ncone
                     j     = model%elem_conn(m, ie)
                     u_sum = u_sum + gw(m) * flux(m, ie) - hw(m) * potential(j)
-                    c_p   = c_p - hw(m)
                 end do
             end do
-            if (c_p < 0.5_dp) c_p = c_p + 1.0_dp
-            internal_potential(p) = u_sum / c_p
+            internal_potential(p) = u_sum
         end do
         !$omp end parallel do
     end subroutine recover_fields_and_internal_points
